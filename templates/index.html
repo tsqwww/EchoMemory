@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EchoMemory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #29313d;
+        --muted: #6a7180;
+        --line: rgba(67, 73, 86, 0.16);
+        --paper: rgba(255, 252, 244, 0.82);
+        --paper-strong: rgba(255, 252, 244, 0.96);
+        --mint: #bcefdc;
+        --mint-deep: #2f8b75;
+        --lilac: #d8cdf8;
+        --peach: #ffd3bd;
+        --butter: #ffe99a;
+        --blue: #bddff5;
+        --rose: #f7bfd0;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        width: 100%;
+        max-width: 100%;
+      }
+
+      body {
+        color: var(--ink);
+        background:
+          linear-gradient(90deg, rgba(41, 49, 61, 0.045) 1px, transparent 1px),
+          linear-gradient(0deg, rgba(41, 49, 61, 0.045) 1px, transparent 1px),
+          linear-gradient(135deg, #fff8dc 0%, #eaf8f1 24%, #f1eafc 52%, #ffe8dc 78%, #e6f3ff 100%);
+        background-size: 34px 34px, 34px 34px, auto;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.5;
+        background-image:
+          repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.26) 0 2px, transparent 2px 9px),
+          linear-gradient(rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.08));
+        mix-blend-mode: soft-light;
+      }
+
+      .app-shell {
+        box-shadow: 0 30px 90px rgba(67, 55, 86, 0.22);
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        background: var(--paper);
+        backdrop-filter: blur(18px);
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+
+      .soft-input {
+        border: 1px solid rgba(67, 73, 86, 0.16);
+        background: rgba(255, 255, 255, 0.68);
+        color: var(--ink);
+      }
+
+      .soft-input::placeholder {
+        color: rgba(106, 113, 128, 0.72);
+      }
+
+      .soft-input:focus {
+        border-color: rgba(47, 139, 117, 0.55);
+        box-shadow: 0 0 0 4px rgba(188, 239, 220, 0.5);
+      }
+
+      .icon-button {
+        border: 1px solid rgba(67, 73, 86, 0.14);
+        background: rgba(255, 255, 255, 0.56);
+        color: var(--ink);
+        transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+      }
+
+      .icon-button:hover {
+        transform: translateY(-1px);
+        background: rgba(255, 255, 255, 0.86);
+        box-shadow: 0 10px 24px rgba(67, 55, 86, 0.12);
+      }
+
+      .section-tab {
+        position: relative;
+      }
+
+      .section-tab::before {
+        content: "";
+        position: absolute;
+        left: -1.25rem;
+        top: 0.15rem;
+        height: 1.35rem;
+        width: 0.34rem;
+        border-radius: 99px;
+        background: currentColor;
+      }
+
+      .upload-zone {
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.42)),
+          repeating-linear-gradient(135deg, rgba(47, 139, 117, 0.08) 0 10px, rgba(216, 205, 248, 0.09) 10px 20px);
+      }
+
+      .send-button {
+        background: linear-gradient(135deg, #71d9bd 0%, #b8e4ff 100%);
+        color: #17342e;
+      }
+
+      .send-button:hover {
+        filter: saturate(1.08) brightness(1.02);
+      }
+
+      .scrollbar-thin::-webkit-scrollbar {
+        width: 9px;
+      }
+
+      .scrollbar-thin::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .scrollbar-thin::-webkit-scrollbar-thumb {
+        background: rgba(106, 113, 128, 0.32);
+        border-radius: 999px;
+        border: 2px solid rgba(255, 255, 255, 0.38);
+      }
+
+      .mobile-tab {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        border: 1px solid transparent;
+        color: rgba(41, 49, 61, 0.68);
+      }
+
+      .mobile-tab.active {
+        border-color: rgba(143, 125, 218, 0.42);
+        background: rgba(216, 205, 248, 0.78);
+        color: #3f326d;
+        box-shadow: 0 8px 20px rgba(67, 55, 86, 0.1);
+      }
+
+      .mobile-nav {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0.5rem;
+      }
+
+      .url-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 2.75rem;
+        gap: 0.5rem;
+      }
+
+      .url-row input {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .note-card.active {
+        border-color: rgba(176, 95, 125, 0.55);
+        background: rgba(247, 191, 208, 0.24);
+      }
+
+      .graph-node {
+        position: absolute;
+        width: 7.75rem;
+        min-height: 4.25rem;
+        transform: translate(-50%, -50%);
+      }
+
+      .graph-node.center {
+        width: 8.5rem;
+      }
+
+      .line-clamp-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      @media (max-width: 1023px) {
+        html,
+        body {
+          height: 100%;
+          overflow: hidden;
+        }
+
+        .app-shell {
+          border-radius: 0;
+          height: 100dvh;
+          min-height: 100dvh;
+          width: 100vw;
+          max-width: 100vw;
+        }
+
+        .section-tab::before {
+          left: -0.8rem;
+        }
+
+        .graph-node {
+          width: 6.8rem;
+          min-height: 4rem;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .mobile-nav {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen px-0 py-0 lg:px-6 lg:py-6">
+    <main class="app-shell relative mx-auto flex h-dvh min-h-dvh w-full max-w-7xl flex-col overflow-hidden border border-white/60 bg-white/28 lg:grid lg:h-[calc(100vh-3rem)] lg:min-h-[calc(100vh-3rem)] lg:grid-cols-[370px_1fr] lg:rounded-[28px]">
+      <nav class="mobile-nav shrink-0 border-b border-slate-900/10 bg-white/62 p-2 backdrop-blur lg:hidden" aria-label="Mobile sections">
+        <button id="mobileMemoryTab" class="mobile-tab active flex h-11 min-w-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold" type="button">
+          <i data-lucide="archive" class="size-4"></i>
+          <span class="truncate">Memory</span>
+        </button>
+        <button id="mobileChatTab" class="mobile-tab flex h-11 min-w-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold" type="button">
+          <i data-lucide="message-circle" class="size-4"></i>
+          <span class="truncate">Chat</span>
+        </button>
+      </nav>
+
+      <aside id="memoryPane" class="panel relative z-10 block min-h-0 w-full min-w-0 max-w-full flex-1 overflow-y-auto border-b border-slate-900/10 p-4 lg:block lg:border-b-0 lg:border-r lg:p-6">
+        <div class="mb-7 flex items-start justify-between gap-4">
+          <div class="min-w-0">
+            <div class="mb-3 flex items-center gap-3">
+              <div class="grid size-11 shrink-0 place-items-center rounded-lg border border-slate-900/10 bg-[#d8cdf8] shadow-sm">
+                <i data-lucide="audio-lines" class="size-5 text-[#4c3f7c]"></i>
+              </div>
+              <div class="min-w-0">
+                <h1 class="truncate text-2xl font-semibold tracking-normal text-[#242b35]">EchoMemory</h1>
+                <p id="statusText" class="mt-0.5 text-sm text-[#687181]">0 indexed chunks</p>
+              </div>
+            </div>
+            <div class="h-2 w-36 rounded-full bg-[#ffe99a] shadow-[18px_0_0_#bcefdc,36px_0_0_#ffd3bd,54px_0_0_#bddff5]"></div>
+          </div>
+          <button id="refreshStatus" class="icon-button grid size-10 place-items-center rounded-lg" title="Refresh status">
+            <i data-lucide="refresh-cw" class="size-4"></i>
+          </button>
+        </div>
+
+        <section class="min-w-0 space-y-3 border-t border-slate-900/10 py-5">
+          <div class="section-tab flex items-center gap-2 text-sm font-semibold text-[#2f8b75]">
+            <i data-lucide="file-up" class="size-4"></i>
+            Files
+          </div>
+          <label for="fileInput" class="upload-zone flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#7eb6a5] px-4 py-7 text-center transition hover:border-[#2f8b75] hover:bg-white/60">
+            <i data-lucide="archive" class="mb-3 size-8 text-[#486154]"></i>
+            <span class="text-sm font-semibold text-[#29313d]">PDF, TXT, MD</span>
+            <span id="fileName" class="mt-1 max-w-full truncate text-xs text-[#6a7180]">No file selected</span>
+          </label>
+          <input id="fileInput" class="hidden" type="file" multiple accept=".pdf,.txt,.md" />
+          <button id="uploadButton" class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#bcefdc] px-3 text-sm font-semibold text-[#153b32] shadow-sm transition hover:bg-[#a9e8d1] disabled:cursor-not-allowed disabled:opacity-50">
+            <i data-lucide="database-zap" class="size-4"></i>
+            Index files
+          </button>
+        </section>
+
+        <section class="min-w-0 space-y-3 border-t border-slate-900/10 py-5">
+          <div class="section-tab flex items-center gap-2 text-sm font-semibold text-[#c97755]">
+            <i data-lucide="link" class="size-4"></i>
+            URL
+          </div>
+          <div class="url-row">
+            <input id="urlInput" type="url" placeholder="https://example.com/article" class="soft-input h-11 min-w-0 rounded-lg px-3 text-sm outline-none transition" />
+            <button id="linkButton" class="grid size-11 place-items-center rounded-lg bg-[#ffd3bd] text-[#67331f] shadow-sm transition hover:bg-[#ffc4a8] disabled:cursor-not-allowed disabled:opacity-50" title="Index URL">
+              <i data-lucide="plus" class="size-4"></i>
+            </button>
+          </div>
+        </section>
+
+        <section class="min-w-0 space-y-3 border-t border-slate-900/10 py-5">
+          <div class="section-tab flex items-center gap-2 text-sm font-semibold text-[#b05f7d]">
+            <i data-lucide="notebook-pen" class="size-4"></i>
+            Thought
+          </div>
+          <input id="noteTitleInput" type="text" placeholder="Optional title" class="soft-input h-11 w-full rounded-lg px-3 text-sm outline-none transition" />
+          <textarea id="noteInput" rows="4" placeholder="Capture a thought, memory, idea, or decision..." class="soft-input max-h-44 min-h-28 w-full resize-y rounded-lg px-3 py-3 text-sm leading-5 outline-none transition"></textarea>
+          <div class="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] gap-2">
+            <button id="noteButton" class="flex h-11 min-w-0 items-center justify-center gap-2 rounded-lg bg-[#f7bfd0] px-3 text-sm font-semibold text-[#653044] shadow-sm transition hover:bg-[#f3adc4] disabled:cursor-not-allowed disabled:opacity-50">
+              <i data-lucide="bookmark-plus" class="size-4"></i>
+              <span id="noteButtonLabel" class="truncate">Save thought</span>
+            </button>
+            <button id="newNoteButton" class="icon-button grid size-11 place-items-center rounded-lg" type="button" title="New thought">
+              <i data-lucide="file-plus-2" class="size-4"></i>
+            </button>
+            <button id="deleteNoteButton" class="icon-button grid size-11 place-items-center rounded-lg opacity-40" type="button" title="Delete thought" disabled>
+              <i data-lucide="trash-2" class="size-4"></i>
+            </button>
+          </div>
+        </section>
+
+        <section class="min-w-0 space-y-3 border-t border-slate-900/10 py-5">
+          <div class="flex items-center justify-between gap-3">
+            <div class="section-tab flex items-center gap-2 text-sm font-semibold text-[#4d7eaa]">
+              <i data-lucide="library" class="size-4"></i>
+              Notes
+            </div>
+            <button id="refreshNotesButton" class="icon-button grid size-9 place-items-center rounded-lg" type="button" title="Refresh notes">
+              <i data-lucide="rotate-cw" class="size-4"></i>
+            </button>
+          </div>
+          <div id="notesList" class="max-h-72 space-y-2 overflow-y-auto pr-1">
+            <div class="rounded-lg border border-slate-900/10 bg-white/54 px-3 py-3 text-sm text-[#6a7180]">No saved thoughts yet.</div>
+          </div>
+        </section>
+
+        <section class="min-w-0 space-y-3 border-t border-slate-900/10 py-5">
+          <div class="section-tab flex items-center gap-2 text-sm font-semibold text-[#5f4c9c]">
+            <i data-lucide="cpu" class="size-4"></i>
+            Model
+          </div>
+          <div class="grid grid-cols-2 gap-2 rounded-lg bg-white/36 p-1">
+            <button class="provider-button h-10 rounded-lg border border-[#8f7dda] bg-[#d8cdf8] text-sm font-semibold text-[#3f326d] shadow-sm" data-provider="ollama">Ollama</button>
+            <button class="provider-button h-10 rounded-lg border border-transparent bg-transparent text-sm font-semibold text-[#687181]" data-provider="openai">OpenAI</button>
+          </div>
+          <input id="modelInput" type="text" placeholder="qwen3.5:4b" class="soft-input h-11 w-full rounded-lg px-3 text-sm outline-none transition" />
+        </section>
+
+        <div id="toast" class="mt-3 hidden rounded-lg border border-slate-900/10 bg-white/78 px-3 py-2 text-sm text-[#29313d] shadow-sm"></div>
+      </aside>
+
+      <section id="chatPane" class="relative z-0 hidden min-h-0 w-full min-w-0 max-w-full flex-1 flex-col lg:flex">
+        <div class="flex h-16 shrink-0 items-center justify-between border-b border-slate-900/10 bg-white/34 px-5 backdrop-blur sm:px-6">
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="hidden h-8 w-1 rounded-full bg-[#bddff5] sm:block"></div>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-[#29313d]">Memory thread</p>
+              <p class="truncate text-xs text-[#6a7180]">Archive lane</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-[#71d9bd] shadow-[0_0_0_4px_rgba(188,239,220,0.55)]"></span>
+            <span class="text-xs font-medium text-[#687181]">online</span>
+          </div>
+        </div>
+
+        <section id="graphPanel" class="hidden border-b border-slate-900/10 bg-white/38 p-4 sm:p-5">
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-[#29313d]">Local graph</p>
+              <p id="graphSubtitle" class="truncate text-xs text-[#6a7180]">Pick a note to see nearby thoughts</p>
+            </div>
+            <button id="closeGraphButton" class="icon-button grid size-9 place-items-center rounded-lg" type="button" title="Close graph">
+              <i data-lucide="x" class="size-4"></i>
+            </button>
+          </div>
+          <div id="graphCanvas" class="relative h-[22rem] overflow-hidden rounded-lg border border-slate-900/10 bg-white/58 shadow-sm"></div>
+        </section>
+
+        <div id="chat" class="scrollbar-thin flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+          <div class="max-w-3xl rounded-lg border border-slate-900/10 bg-white/64 p-4 shadow-sm">
+            <div class="flex items-center gap-2 text-sm font-semibold text-[#4c3f7c]">
+              <i data-lucide="sparkles" class="size-4"></i>
+              Ready
+            </div>
+          </div>
+        </div>
+
+        <form id="queryForm" class="border-t border-slate-900/10 bg-white/54 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:p-5">
+          <div class="mx-auto flex max-w-4xl items-end gap-3 rounded-lg border border-slate-900/10 bg-white/72 p-2 shadow-sm">
+            <textarea id="questionInput" rows="1" placeholder="Ask EchoMemory..." class="max-h-40 min-h-11 flex-1 resize-none rounded-lg border-0 bg-transparent px-3 py-3 text-sm leading-5 text-[#29313d] outline-none placeholder:text-[#8a909b]"></textarea>
+            <button id="sendButton" class="send-button grid size-11 shrink-0 place-items-center rounded-lg shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50" title="Send">
+              <i data-lucide="send-horizontal" class="size-5"></i>
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <script>
+      const state = { provider: "ollama", busy: false, selectedNoteId: null, notes: [] };
+      const chat = document.getElementById("chat");
+      const fileInput = document.getElementById("fileInput");
+      const fileName = document.getElementById("fileName");
+      const uploadButton = document.getElementById("uploadButton");
+      const urlInput = document.getElementById("urlInput");
+      const linkButton = document.getElementById("linkButton");
+      const noteTitleInput = document.getElementById("noteTitleInput");
+      const noteInput = document.getElementById("noteInput");
+      const noteButton = document.getElementById("noteButton");
+      const noteButtonLabel = document.getElementById("noteButtonLabel");
+      const newNoteButton = document.getElementById("newNoteButton");
+      const deleteNoteButton = document.getElementById("deleteNoteButton");
+      const refreshNotesButton = document.getElementById("refreshNotesButton");
+      const notesList = document.getElementById("notesList");
+      const queryForm = document.getElementById("queryForm");
+      const questionInput = document.getElementById("questionInput");
+      const modelInput = document.getElementById("modelInput");
+      const toast = document.getElementById("toast");
+      const statusText = document.getElementById("statusText");
+      const memoryPane = document.getElementById("memoryPane");
+      const chatPane = document.getElementById("chatPane");
+      const mobileMemoryTab = document.getElementById("mobileMemoryTab");
+      const mobileChatTab = document.getElementById("mobileChatTab");
+      const graphPanel = document.getElementById("graphPanel");
+      const graphCanvas = document.getElementById("graphCanvas");
+      const graphSubtitle = document.getElementById("graphSubtitle");
+      const closeGraphButton = document.getElementById("closeGraphButton");
+
+      lucide.createIcons();
+      refreshStatus();
+      refreshNotes();
+
+      mobileMemoryTab.addEventListener("click", () => setMobilePane("memory"));
+      mobileChatTab.addEventListener("click", () => setMobilePane("chat"));
+
+      fileInput.addEventListener("change", () => {
+        const names = Array.from(fileInput.files).map((file) => file.name);
+        fileName.textContent = names.length ? names.join(", ") : "No file selected";
+      });
+
+      document.querySelectorAll(".provider-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.provider = button.dataset.provider;
+          modelInput.placeholder = state.provider === "ollama" ? "qwen3.5:4b" : "gpt-5.4-mini";
+          document.querySelectorAll(".provider-button").forEach((item) => {
+            const active = item.dataset.provider === state.provider;
+            item.className = active
+              ? "provider-button h-10 rounded-lg border border-[#8f7dda] bg-[#d8cdf8] text-sm font-semibold text-[#3f326d] shadow-sm"
+              : "provider-button h-10 rounded-lg border border-transparent bg-transparent text-sm font-semibold text-[#687181]";
+          });
+        });
+      });
+
+      document.getElementById("refreshStatus").addEventListener("click", refreshStatus);
+      uploadButton.addEventListener("click", uploadFiles);
+      linkButton.addEventListener("click", addLink);
+      noteButton.addEventListener("click", addNote);
+      newNoteButton.addEventListener("click", clearNoteEditor);
+      deleteNoteButton.addEventListener("click", deleteSelectedNote);
+      refreshNotesButton.addEventListener("click", refreshNotes);
+      closeGraphButton.addEventListener("click", () => graphPanel.classList.add("hidden"));
+      queryForm.addEventListener("submit", askQuestion);
+
+      questionInput.addEventListener("input", () => {
+        questionInput.style.height = "auto";
+        questionInput.style.height = `${questionInput.scrollHeight}px`;
+      });
+
+      questionInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          queryForm.requestSubmit();
+        }
+      });
+
+      async function uploadFiles() {
+        if (!fileInput.files.length) return showToast("Choose a file first.", true);
+        setBusy(true);
+        const body = new FormData();
+        Array.from(fileInput.files).forEach((file) => body.append("files", file));
+
+        try {
+          const data = await request("/upload", { method: "POST", body });
+          const total = data.files.reduce((sum, item) => sum + item.chunks, 0);
+          showToast(`Indexed ${total} chunks.`);
+          fileInput.value = "";
+          fileName.textContent = "No file selected";
+          refreshStatus();
+          setMobilePane("chat");
+        } catch (error) {
+          showToast(error.message, true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function addLink() {
+        const url = urlInput.value.trim();
+        if (!url) return showToast("Enter a URL first.", true);
+        setBusy(true);
+
+        try {
+          const data = await request("/add_link", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          });
+          showToast(`Indexed ${data.chunks} chunks.`);
+          urlInput.value = "";
+          refreshStatus();
+          setMobilePane("chat");
+        } catch (error) {
+          showToast(error.message, true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function addNote() {
+        const text = noteInput.value.trim();
+        const title = noteTitleInput.value.trim();
+        if (!text) return showToast("Write a thought first.", true);
+        setBusy(true);
+
+        try {
+          const editing = Boolean(state.selectedNoteId);
+          const data = await request(editing ? `/notes/${state.selectedNoteId}` : "/add_note", {
+            method: editing ? "PUT" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, title: title || null }),
+          });
+          showToast(editing ? `Updated ${data.chunks} thought chunks.` : `Saved ${data.chunks} thought chunks.`);
+          clearNoteEditor();
+          refreshStatus();
+          await refreshNotes();
+          setMobilePane("chat");
+        } catch (error) {
+          showToast(error.message, true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function refreshNotes() {
+        try {
+          const data = await request("/notes", { timeoutMs: 30000 });
+          state.notes = data.notes || [];
+          renderNotesList();
+        } catch (error) {
+          notesList.innerHTML = `<div class="rounded-lg border border-[#e58aa5]/30 bg-[#fff1f5]/80 px-3 py-3 text-sm text-[#82364f]">${escapeHtml(error.message)}</div>`;
+        }
+      }
+
+      function renderNotesList() {
+        if (!state.notes.length) {
+          notesList.innerHTML = '<div class="rounded-lg border border-slate-900/10 bg-white/54 px-3 py-3 text-sm text-[#6a7180]">No saved thoughts yet.</div>';
+          return;
+        }
+
+        notesList.innerHTML = state.notes
+          .map((note) => {
+            const active = note.id === state.selectedNoteId ? "active" : "";
+            return `
+              <article class="note-card ${active} rounded-lg border border-slate-900/10 bg-white/54 p-3 shadow-sm" data-note-id="${note.id}">
+                <button class="note-open w-full text-left" type="button" data-note-id="${note.id}">
+                  <div class="truncate text-sm font-semibold text-[#29313d]">${escapeHtml(note.title)}</div>
+                  <div class="mt-1 line-clamp-2 text-xs leading-5 text-[#6a7180]">${escapeHtml(note.preview || "")}</div>
+                </button>
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                  <button class="note-open h-9 rounded-lg bg-[#f7bfd0]/55 text-xs font-semibold text-[#653044]" type="button" data-note-id="${note.id}">Edit</button>
+                  <button class="note-graph h-9 rounded-lg bg-[#bddff5]/70 text-xs font-semibold text-[#244c68]" type="button" data-note-id="${note.id}">Graph</button>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        notesList.querySelectorAll(".note-open").forEach((button) => {
+          button.addEventListener("click", () => loadNote(button.dataset.noteId));
+        });
+        notesList.querySelectorAll(".note-graph").forEach((button) => {
+          button.addEventListener("click", () => showRelatedGraph(button.dataset.noteId));
+        });
+      }
+
+      async function loadNote(noteId) {
+        if (!noteId) return;
+        setBusy(true);
+        try {
+          const data = await request(`/notes/${noteId}`, { timeoutMs: 30000 });
+          const note = data.note;
+          state.selectedNoteId = note.id;
+          noteTitleInput.value = note.title;
+          noteInput.value = note.text;
+          noteButtonLabel.textContent = "Update thought";
+          deleteNoteButton.disabled = false;
+          deleteNoteButton.classList.remove("opacity-40");
+          renderNotesList();
+        } catch (error) {
+          showToast(error.message, true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function deleteSelectedNote() {
+        if (!state.selectedNoteId) return;
+        const note = state.notes.find((item) => item.id === state.selectedNoteId);
+        if (!window.confirm(`Delete "${note?.title || "this thought"}"?`)) return;
+
+        setBusy(true);
+        try {
+          await request(`/notes/${state.selectedNoteId}`, { method: "DELETE", timeoutMs: 30000 });
+          showToast("Thought deleted.");
+          clearNoteEditor();
+          graphPanel.classList.add("hidden");
+          refreshStatus();
+          await refreshNotes();
+        } catch (error) {
+          showToast(error.message, true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      function clearNoteEditor() {
+        state.selectedNoteId = null;
+        noteInput.value = "";
+        noteTitleInput.value = "";
+        noteButtonLabel.textContent = "Save thought";
+        deleteNoteButton.disabled = true;
+        deleteNoteButton.classList.add("opacity-40");
+        renderNotesList();
+      }
+
+      async function showRelatedGraph(noteId) {
+        if (!noteId) return;
+        setBusy(true);
+        try {
+          if (state.selectedNoteId !== noteId) {
+            await loadNote(noteId);
+          }
+          const data = await request(`/notes/${noteId}/related?limit=8`, { timeoutMs: 60000 });
+          renderGraph(data);
+          graphPanel.classList.remove("hidden");
+          setMobilePane("chat");
+        } catch (error) {
+          showToast(error.message, true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      function renderGraph(graph) {
+        const nodes = graph.nodes || [];
+        const edges = graph.edges || [];
+        const center = graph.center || nodes.find((node) => node.center);
+        graphSubtitle.textContent = center ? center.title : "Local note neighborhood";
+
+        if (nodes.length <= 1) {
+          graphCanvas.innerHTML = '<div class="grid h-full place-items-center px-6 text-center text-sm text-[#6a7180]">No related saved thoughts yet.</div>';
+          return;
+        }
+
+        const centerX = 50;
+        const centerY = 50;
+        const radius = 34;
+        const related = nodes.filter((node) => !node.center);
+        const positions = new Map();
+        positions.set(center.id, { x: centerX, y: centerY });
+        related.forEach((node, index) => {
+          const angle = (Math.PI * 2 * index) / Math.max(related.length, 1) - Math.PI / 2;
+          positions.set(node.id, {
+            x: centerX + Math.cos(angle) * radius,
+            y: centerY + Math.sin(angle) * radius,
+          });
+        });
+
+        const lines = edges
+          .map((edge) => {
+            const from = positions.get(edge.source);
+            const to = positions.get(edge.target);
+            if (!from || !to) return "";
+            const width = 1 + Math.round((edge.strength || 0.4) * 4);
+            return `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="#8f7dda" stroke-opacity="0.42" stroke-width="${width}" />`;
+          })
+          .join("");
+
+        const cards = nodes
+          .map((node) => {
+            const position = positions.get(node.id);
+            const centerClass = node.center ? "center bg-[#d8cdf8] text-[#3f326d]" : "bg-white/82 text-[#29313d]";
+            const strength = node.center || node.strength === undefined ? "" : `<div class="mt-1 text-[11px] font-semibold text-[#4d7eaa]">${Math.round(node.strength * 100)}% close</div>`;
+            return `
+              <button class="graph-node ${node.center ? "center" : ""} ${centerClass} rounded-lg border border-slate-900/10 p-2 text-left shadow-sm" style="left:${position.x}%; top:${position.y}%;" type="button" data-note-id="${node.id}">
+                <div class="truncate text-xs font-bold">${escapeHtml(node.title)}</div>
+                <div class="mt-1 line-clamp-2 text-[11px] leading-4 opacity-80">${escapeHtml(node.preview || "")}</div>
+                ${strength}
+              </button>
+            `;
+          })
+          .join("");
+
+        graphCanvas.innerHTML = `
+          <svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
+          ${cards}
+        `;
+        graphCanvas.querySelectorAll(".graph-node").forEach((button) => {
+          button.addEventListener("click", () => loadNote(button.dataset.noteId));
+        });
+      }
+
+      async function askQuestion(event) {
+        event.preventDefault();
+        const question = questionInput.value.trim();
+        if (!question || state.busy) return;
+
+        addMessage("user", question);
+        questionInput.value = "";
+        questionInput.style.height = "auto";
+        setBusy(true);
+        const pending = addMessage("assistant", "Answering...");
+
+        try {
+          const data = await request("/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question,
+              provider: state.provider,
+              model: modelInput.value.trim() || null,
+              k: 3,
+            }),
+            timeoutMs: 120000,
+          });
+          pending.remove();
+          addMessage("assistant", data.answer || "No answer generated.", data.sources || []);
+        } catch (error) {
+          pending.remove();
+          addMessage("assistant", error.message);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function refreshStatus() {
+        try {
+          const data = await request("/status");
+          statusText.textContent = `${data.chunks} indexed chunks`;
+        } catch {
+          statusText.textContent = "Status unavailable";
+        }
+      }
+
+      async function request(url, options = {}) {
+        const { timeoutMs = 60000, ...fetchOptions } = options;
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+        let response;
+        try {
+          response = await fetch(url, { ...fetchOptions, signal: controller.signal });
+        } catch (error) {
+          if (error.name === "AbortError") {
+            throw new Error("Request timed out. Use a smaller local model or shorten the answer.");
+          }
+          throw error;
+        } finally {
+          window.clearTimeout(timer);
+        }
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const detail = Array.isArray(data.detail)
+            ? data.detail.map((item) => item.error || item.msg || JSON.stringify(item)).join("; ")
+            : data.detail || "Request failed.";
+          throw new Error(detail);
+        }
+        return data;
+      }
+
+      function addMessage(role, text, sources = []) {
+        const wrap = document.createElement("article");
+        const isUser = role === "user";
+        wrap.className = `flex ${isUser ? "justify-end" : "justify-start"}`;
+        const bubble = document.createElement("div");
+        bubble.className = isUser
+          ? "max-w-3xl rounded-lg bg-[#bcefdc] px-4 py-3 text-sm leading-6 text-[#17342e] shadow-sm"
+          : "max-w-3xl rounded-lg border border-slate-900/10 bg-white/76 px-4 py-3 text-sm leading-6 text-[#29313d] shadow-sm";
+        bubble.textContent = text;
+
+        if (sources.length) {
+          const list = document.createElement("div");
+          list.className = "mt-3 flex flex-wrap gap-2 border-t border-slate-900/10 pt-3";
+          sources.forEach((item) => {
+            const chip = document.createElement("span");
+            chip.className = "rounded-lg border border-slate-900/10 bg-[#f1eafc] px-2 py-1 text-xs text-[#4c3f7c]";
+            chip.textContent = item.page ? `${item.title} p.${item.page}` : item.title;
+            list.appendChild(chip);
+          });
+          bubble.appendChild(list);
+        }
+
+        wrap.appendChild(bubble);
+        chat.appendChild(wrap);
+        chat.scrollTop = chat.scrollHeight;
+        return wrap;
+      }
+
+      function setMobilePane(activePane) {
+        const showMemory = activePane === "memory";
+
+        memoryPane.classList.toggle("hidden", !showMemory);
+        memoryPane.classList.toggle("block", showMemory);
+
+        chatPane.classList.toggle("hidden", showMemory);
+        chatPane.classList.toggle("flex", !showMemory);
+
+        mobileMemoryTab.classList.toggle("active", showMemory);
+        mobileChatTab.classList.toggle("active", !showMemory);
+      }
+
+      function showToast(message, isError = false) {
+        toast.textContent = message;
+        toast.className = isError
+          ? "mt-3 rounded-lg border border-[#e58aa5]/40 bg-[#fff1f5]/90 px-3 py-2 text-sm text-[#82364f] shadow-sm"
+          : "mt-3 rounded-lg border border-[#7eb6a5]/40 bg-[#effcf6]/90 px-3 py-2 text-sm text-[#22564a] shadow-sm";
+        window.clearTimeout(showToast.timer);
+        showToast.timer = window.setTimeout(() => toast.classList.add("hidden"), 4500);
+      }
+
+      function setBusy(value) {
+        state.busy = value;
+        uploadButton.disabled = value;
+        linkButton.disabled = value;
+        noteButton.disabled = value;
+        newNoteButton.disabled = value;
+        refreshNotesButton.disabled = value;
+        deleteNoteButton.disabled = value || !state.selectedNoteId;
+        document.getElementById("sendButton").disabled = value;
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+    </script>
+  </body>
+</html>
